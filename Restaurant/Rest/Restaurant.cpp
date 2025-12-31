@@ -1,24 +1,30 @@
 #include <cstdlib>
-#include <time.h>
+#include <ctime>
 #include <iostream>
 #include <iomanip>
-using namespace std;
 #include <fstream>
+#include <string>
+using namespace std;
+
 #include "Restaurant.h"
 #include "..\Events\ArrivalEvent.h"
 #include "..\Events\CancellationEvent.h"
 #include "..\Events\PromotionEvent.h"
-#include <string>
 
 Restaurant::Restaurant() 
+	: pGUI(nullptr),
+	  AutoP(0),
+	  CurrentTimeStep(1),
+	  BO(0), BN(0), BG(0), BV(0), BF(0), BC(0),
+	  totalNormalOrders(0),
+	  totalVeganOrders(0),
+	  totalVIPOrders(0),
+	  totalFrozenOrders(0),
+	  totalCateringOrders(0),
+	  autoPromotedCount(0),
+	  lateOrdersCount(0)
 {
-	pGUI = NULL;
-	totalNormalOrders = 0;
-	totalVeganOrders = 0;
-	totalVIPOrders = 0;
-	autoPromotedCount = 0;
-	lateOrdersCount = 0;
-	srand((unsigned)time(NULL));
+	srand(static_cast<unsigned>(time(nullptr)));
 }
 
 void Restaurant::RunSimulation()
@@ -32,9 +38,9 @@ void Restaurant::RunSimulation()
 void Restaurant::ExecuteEvents(int CurrentTimeStep)
 {
 	Event *pE;
-	while(EventsQueue.peekFront(pE))
+	while (EventsQueue.peekFront(pE))
 	{
-		if(pE->getEventTime() > CurrentTimeStep)
+		if (pE->getEventTime() > CurrentTimeStep)
 			return;
 
 		pE->Execute(this);
@@ -50,19 +56,23 @@ Restaurant::~Restaurant()
 	
 	int cnt;
 	Cook** cooks = AllCooks.toArray(cnt);
-	for (int i = 0; i < cnt; i++) delete cooks[i];
+	for (int i = 0; i < cnt; i++) 
+		delete cooks[i];
 	delete[] cooks;
 	
 	Order** orders = FinishedOrders.toArray(cnt);
-	for (int i = 0; i < cnt; i++) delete orders[i];
+	for (int i = 0; i < cnt; i++) 
+		delete orders[i];
 	delete[] orders;
 	
 	OrderResult** res = Results.toArray(cnt);
-	for (int i = 0; i < cnt; i++) delete res[i];
+	for (int i = 0; i < cnt; i++) 
+		delete res[i];
 	delete[] res;
 	
 	InService** isv = InServiceList.toArray(cnt);
-	for (int i = 0; i < cnt; i++) delete isv[i];
+	for (int i = 0; i < cnt; i++) 
+		delete isv[i];
 	delete[] isv;
 }
 
@@ -70,74 +80,114 @@ void Restaurant::FillDrawingList()
 {
 }
 
-void Restaurant::LoadInputFile() {
+void Restaurant::LoadInputFile() 
+{
 	pGUI->PrintMessage("Enter input file name (without .txt): ");
 	inputFileName = pGUI->GetString();
 	string fname = inputFileName + ".txt";
 
 	ifstream file(fname);
-	if (!file.is_open()) {
+	if (!file.is_open()) 
+	{
 		pGUI->PrintMessage("File not found!");
 		return;
 	}
 
-	int N, G, V;
+	int N, G, V, F, C;
 	file >> N >> G >> V;
-	int SN, SG, SV;
+	
+	F = 0; C = 0;
+	
+	int SN, SG, SV, SF, SC;
 	file >> SN >> SG >> SV;
+	SF = SN; SC = SN;
+	
 	file >> BO >> BN >> BG >> BV;
+	BF = BN; BC = BN;
+	
 	file >> AutoP;
 	int EV;
 	file >> EV;
 
 	int cookID = 1;
-	for (int i = 0; i < N; i++) {
+	
+	for (int i = 0; i < N; i++) 
+	{
 		Cook* c = new Cook();
 		c->setID(cookID++);
 		c->setType(TYPE_NRM);
-		c->setBaseSpeed(SN);
+		int varSpeed = SN + (rand() % 3) - 1;
+		if (varSpeed < 1) varSpeed = 1;
+		c->setBaseSpeed(varSpeed);
 		c->setOrdersBeforeBreak(BO);
-		c->setBreakDuration(BN);
+		int varBreak = BN + (rand() % 3) - 1;
+		if (varBreak < 1) varBreak = 1;
+		c->setBreakDuration(varBreak);
 		AvailableNormal.enqueue(c);
 		AllCooks.InsertEnd(c);
 	}
-	for (int i = 0; i < G; i++) {
+	
+	for (int i = 0; i < G; i++) 
+	{
 		Cook* c = new Cook();
 		c->setID(cookID++);
 		c->setType(TYPE_VGAN);
-		c->setBaseSpeed(SG);
+		int varSpeed = SG + (rand() % 3) - 1;
+		if (varSpeed < 1) varSpeed = 1;
+		c->setBaseSpeed(varSpeed);
 		c->setOrdersBeforeBreak(BO);
-		c->setBreakDuration(BG);
+		int varBreak = BG + (rand() % 3) - 1;
+		if (varBreak < 1) varBreak = 1;
+		c->setBreakDuration(varBreak);
 		AvailableVegan.enqueue(c);
 		AllCooks.InsertEnd(c);
 	}
-	for (int i = 0; i < V; i++) {
+	
+	for (int i = 0; i < V; i++) 
+	{
 		Cook* c = new Cook();
 		c->setID(cookID++);
 		c->setType(TYPE_VIP);
-		c->setBaseSpeed(SV);
+		int varSpeed = SV + (rand() % 3) - 1;
+		if (varSpeed < 1) varSpeed = 1;
+		c->setBaseSpeed(varSpeed);
 		c->setOrdersBeforeBreak(BO);
-		c->setBreakDuration(BV);
+		int varBreak = BV + (rand() % 3) - 1;
+		if (varBreak < 1) varBreak = 1;
+		c->setBreakDuration(varBreak);
 		AvailableVIP.enqueue(c);
 		AllCooks.InsertEnd(c);
 	}
 
-	for (int i = 0; i < EV; i++) {
+	for (int i = 0; i < EV; i++) 
+	{
 		char etype;
 		file >> etype;
-		if (etype == 'R') {
-			char typc; int ts, id, size; double mony;
+		if (etype == 'R') 
+		{
+			char typc; 
+			int ts, id, size; 
+			double mony;
 			file >> typc >> ts >> id >> size >> mony;
-			ORD_TYPE typ = (typc == 'N') ? TYPE_NRM : (typc == 'G') ? TYPE_VGAN : TYPE_VIP;
+			ORD_TYPE typ;
+			if (typc == 'N') typ = TYPE_NRM;
+			else if (typc == 'G') typ = TYPE_VGAN;
+			else if (typc == 'V') typ = TYPE_VIP;
+			else if (typc == 'F') typ = TYPE_FROZEN;
+			else if (typc == 'C') typ = TYPE_CATERING;
+			else typ = TYPE_NRM;
 			EventsQueue.enqueue(new ArrivalEvent(ts, id, typ, size, mony));
 		}
-		else if (etype == 'X') {
+		else if (etype == 'X') 
+		{
 			int ts, id;
 			file >> ts >> id;
 			EventsQueue.enqueue(new CancellationEvent(ts, id));
 		}
-		else if (etype == 'P') {
-			int ts, id; double extra;
+		else if (etype == 'P') 
+		{
+			int ts, id; 
+			double extra;
 			file >> ts >> id >> extra;
 			EventsQueue.enqueue(new PromotionEvent(ts, id, extra));
 		}
@@ -145,22 +195,38 @@ void Restaurant::LoadInputFile() {
 	file.close();
 }
 
-void Restaurant::AddWaitingNormal(Order* p) { 
+void Restaurant::AddWaitingNormal(Order* p) 
+{ 
 	WaitingNormal.enqueue(p); 
 	totalNormalOrders++;
 }
 
-void Restaurant::AddWaitingVegan(Order* p) { 
+void Restaurant::AddWaitingVegan(Order* p) 
+{ 
 	WaitingVegan.enqueue(p); 
 	totalVeganOrders++;
 }
 
-void Restaurant::AddWaitingVIP(Order* p) { 
+void Restaurant::AddWaitingVIP(Order* p) 
+{ 
 	WaitingVIP.enqueue(p); 
 	totalVIPOrders++;
 }
 
-Cook* Restaurant::GetAvailableCookForVIP() {
+void Restaurant::AddWaitingFrozen(Order* p) 
+{ 
+	WaitingFrozen.enqueue(p); 
+	totalFrozenOrders++;
+}
+
+void Restaurant::AddWaitingCatering(Order* p) 
+{ 
+	WaitingCatering.enqueue(p); 
+	totalCateringOrders++;
+}
+
+Cook* Restaurant::GetAvailableCookForVIP() 
+{
 	Cook* ck = nullptr;
 	if (AvailableVIP.dequeue(ck)) return ck;
 	if (AvailableNormal.dequeue(ck)) return ck;
@@ -168,33 +234,72 @@ Cook* Restaurant::GetAvailableCookForVIP() {
 	return nullptr;
 }
 
-Cook* Restaurant::GetAvailableCookForVegan() {
+Cook* Restaurant::GetAvailableCookForVegan() 
+{
 	Cook* ck = nullptr;
 	if (AvailableVegan.dequeue(ck)) return ck;
 	return nullptr;
 }
 
-Cook* Restaurant::GetAvailableCookForNormal() {
+Cook* Restaurant::GetAvailableCookForNormal() 
+{
 	Cook* ck = nullptr;
 	if (AvailableNormal.dequeue(ck)) return ck;
 	if (AvailableVIP.dequeue(ck)) return ck;
 	return nullptr;
 }
 
-void Restaurant::ReturnCookToAvailable(Cook* ck) {
+Cook* Restaurant::GetAvailableCookForFrozen() 
+{
+	Cook* ck = nullptr;
+	if (AvailableFrozen.dequeue(ck)) return ck;
+	if (AvailableNormal.dequeue(ck)) return ck;
+	return nullptr;
+}
+
+Cook* Restaurant::GetAvailableCookForCatering() 
+{
+	Cook* ck = nullptr;
+	if (AvailableCatering.dequeue(ck)) return ck;
+	if (AvailableNormal.dequeue(ck)) return ck;
+	if (AvailableVIP.dequeue(ck)) return ck;
+	return nullptr;
+}
+
+void Restaurant::ReturnCookToAvailable(Cook* ck) 
+{
 	ORD_TYPE ct = ck->GetType();
-	if (ct == TYPE_NRM) AvailableNormal.enqueue(ck);
-	else if (ct == TYPE_VGAN) AvailableVegan.enqueue(ck);
-	else AvailableVIP.enqueue(ck);
+	switch (ct)
+	{
+	case TYPE_NRM: 
+		AvailableNormal.enqueue(ck); 
+		break;
+	case TYPE_VGAN: 
+		AvailableVegan.enqueue(ck); 
+		break;
+	case TYPE_VIP: 
+		AvailableVIP.enqueue(ck); 
+		break;
+	case TYPE_FROZEN: 
+		AvailableFrozen.enqueue(ck); 
+		break;
+	case TYPE_CATERING: 
+		AvailableCatering.enqueue(ck); 
+		break;
+	default: 
+		break;
+	}
 }
 
-void Restaurant::AssignCookToOrder(Cook* ck, Order* ord, int TS) {
+void Restaurant::AssignCookToOrder(Cook* ck, Order* ord, int TS) 
+{
 	ord->setStatus(SRV);
 	ord->SetServTime(TS);
 	ord->SetWaitTime(TS - ord->GetArrTime());
 	
 	int neededSteps = (ord->GetRemainingSize() + ck->GetSpeed() - 1) / ck->GetSpeed();
-	if (neededSteps < 1) neededSteps = 1;
+	if (neededSteps < 1) 
+		neededSteps = 1;
 	int fin = TS + neededSteps;
 	ord->SetFinishTime(fin);
 	
@@ -210,24 +315,29 @@ void Restaurant::AssignCookToOrder(Cook* ck, Order* ord, int TS) {
 	InServiceList.InsertEnd(isv);
 }
 
-bool Restaurant::TryPreemptForVIP(Order* vipOrder, int TS) {
+bool Restaurant::TryPreemptForVIP(Order* vipOrder, int TS) 
+{
 	int bestIdx = -1;
 	int minServed = 999999;
 	
 	int cnt;
 	InService** arr = InServiceList.toArray(cnt);
 	
-	for (int i = 0; i < cnt; i++) {
-		if (arr[i]->order->GetType() == TYPE_NRM) {
+	for (int i = 0; i < cnt; i++) 
+	{
+		if (arr[i]->order->GetType() == TYPE_NRM) 
+		{
 			int served = (TS - arr[i]->startTS) * arr[i]->cook->GetSpeed();
-			if (served < minServed) {
+			if (served < minServed) 
+			{
 				minServed = served;
 				bestIdx = i;
 			}
 		}
 	}
 	
-	if (bestIdx == -1) {
+	if (bestIdx == -1) 
+	{
 		delete[] arr;
 		return false;
 	}
@@ -253,7 +363,8 @@ bool Restaurant::TryPreemptForVIP(Order* vipOrder, int TS) {
 	return true;
 }
 
-bool Restaurant::TryAssignWaitingOrders(int TS) {
+bool Restaurant::TryAssignWaitingOrders(int TS) 
+{
 	bool assignedAny = false;
 	Cook* ck = nullptr;
 	Order* o = nullptr;
@@ -261,50 +372,94 @@ bool Restaurant::TryAssignWaitingOrders(int TS) {
 	WaitingVIP.setCurrentTS(TS);
 	WaitingVIP.reorderAll();
 
-	while (!WaitingVIP.isEmpty()) {
+	while (!WaitingVIP.isEmpty()) 
+	{
 		WaitingVIP.peekFront(o);
-		if (o->GetArrTime() >= TS) break;
+		if (o->GetArrTime() >= TS) 
+			break;
 		
 		ck = GetAvailableCookForVIP();
-		if (ck) {
+		if (ck) 
+		{
 			WaitingVIP.dequeue(o);
 			AssignCookToOrder(ck, o, TS);
 			assignedAny = true;
 		}
-		else {
+		else 
+		{
 			WaitingVIP.dequeue(o);
-			if (TryPreemptForVIP(o, TS)) {
+			if (TryPreemptForVIP(o, TS)) 
+			{
 				assignedAny = true;
 			}
-			else {
+			else 
+			{
 				WaitingVIP.enqueue(o);
 				break;
 			}
 		}
 	}
 
-	while (!WaitingVegan.isEmpty()) {
+	while (!WaitingVegan.isEmpty()) 
+	{
 		Order* topVegan = nullptr;
 		WaitingVegan.peekFront(topVegan);
-		if (topVegan->GetArrTime() >= TS) break;
+		if (topVegan->GetArrTime() >= TS) 
+			break;
 		
 		ck = GetAvailableCookForVegan();
-		if (!ck) break;
+		if (!ck) 
+			break;
 		
 		WaitingVegan.dequeue(o);
 		AssignCookToOrder(ck, o, TS);
 		assignedAny = true;
 	}
 
-	while (!WaitingNormal.isEmpty()) {
+	while (!WaitingNormal.isEmpty()) 
+	{
 		Order* topNormal = nullptr;
 		WaitingNormal.peekFront(topNormal);
-		if (topNormal->GetArrTime() >= TS) break;
+		if (topNormal->GetArrTime() >= TS) 
+			break;
 		
 		ck = GetAvailableCookForNormal();
-		if (!ck) break;
+		if (!ck) 
+			break;
 		
 		WaitingNormal.dequeue(o);
+		AssignCookToOrder(ck, o, TS);
+		assignedAny = true;
+	}
+
+	while (!WaitingFrozen.isEmpty()) 
+	{
+		Order* topFrozen = nullptr;
+		WaitingFrozen.peekFront(topFrozen);
+		if (topFrozen->GetArrTime() >= TS) 
+			break;
+		
+		ck = GetAvailableCookForFrozen();
+		if (!ck) 
+			break;
+		
+		WaitingFrozen.dequeue(o);
+		AssignCookToOrder(ck, o, TS);
+		assignedAny = true;
+	}
+
+	while (!WaitingCatering.isEmpty()) 
+	{
+		Order* topCatering = nullptr;
+		WaitingCatering.peekFront(topCatering);
+		if (topCatering->GetArrTime() >= TS) 
+			break;
+		
+		ck = GetAvailableCookForCatering();
+		if (!ck) 
+			break;
+		
+		WaitingCatering.dequeue(o);
 		AssignCookToOrder(ck, o, TS);
 		assignedAny = true;
 	}
@@ -312,12 +467,15 @@ bool Restaurant::TryAssignWaitingOrders(int TS) {
 	return assignedAny;
 }
 
-void Restaurant::CheckAutoPromotion(int TS) {
+void Restaurant::CheckAutoPromotion(int TS) 
+{
 	Queue<Order*> tempQueue;
 	Order* ord;
 	
-	while (WaitingNormal.dequeue(ord)) {
-		if (TS - ord->GetArrTime() >= AutoP) {
+	while (WaitingNormal.dequeue(ord)) 
+	{
+		if (TS - ord->GetArrTime() >= AutoP) 
+		{
 			ord->setType(TYPE_VIP);
 			ord->SetAutoPromoted(true);
 			WaitingVIP.enqueue(ord);
@@ -325,22 +483,27 @@ void Restaurant::CheckAutoPromotion(int TS) {
 			totalNormalOrders--;
 			totalVIPOrders++;
 		}
-		else {
+		else 
+		{
 			tempQueue.enqueue(ord);
 		}
 	}
 	
-	while (tempQueue.dequeue(ord)) {
+	while (tempQueue.dequeue(ord)) 
+	{
 		WaitingNormal.enqueue(ord);
 	}
 }
 
-void Restaurant::FinishCompletedOrders(int TS) {
+void Restaurant::FinishCompletedOrders(int TS) 
+{
 	int cnt;
 	InService** arr = InServiceList.toArray(cnt);
 	
-	for (int i = cnt - 1; i >= 0; i--) {
-		if (arr[i]->finishTS <= TS) {
+	for (int i = cnt - 1; i >= 0; i--) 
+	{
+		if (arr[i]->finishTS <= TS) 
+		{
 			Order* ord = arr[i]->order;
 			Cook* ck = arr[i]->cook;
 			
@@ -351,7 +514,8 @@ void Restaurant::FinishCompletedOrders(int TS) {
 			ck->AddBusyTime(serviceTime);
 			ck->ApplyFatigue();
 			
-			if (ord->IsLate()) lateOrdersCount++;
+			if (ord->IsLate()) 
+				lateOrdersCount++;
 			
 			OrderResult* res = new OrderResult();
 			res->FT = ord->GetFinishTime();
@@ -365,23 +529,29 @@ void Restaurant::FinishCompletedOrders(int TS) {
 			
 			ck->SetStatus(COOK_AVAIL);
 			
-			if (ck->NeedsBreak()) {
+			if (ck->NeedsBreak()) 
+			{
 				int vipWaiting = WaitingVIP.getCount();
-				if (vipWaiting > 5) {
+				if (vipWaiting > 5) 
+				{
 					ck->ApplyOvertimePenalty();
 					ReturnCookToAvailable(ck);
 				}
-				else {
+				else 
+				{
 					ck->StartBreak(TS);
 					BreakingCooks.InsertEnd(ck);
 				}
 			}
-			else {
-				if (ck->CheckForInjury()) {
+			else 
+			{
+				if (ck->CheckForInjury()) 
+				{
 					ck->StartInjury(TS, 5);
 					InjuredCooks.InsertEnd(ck);
 				}
-				else {
+				else 
+				{
 					ReturnCookToAvailable(ck);
 				}
 			}
@@ -394,14 +564,17 @@ void Restaurant::FinishCompletedOrders(int TS) {
 	delete[] arr;
 }
 
-void Restaurant::ProcessBreaksAndInjuries(int TS) {
+void Restaurant::ProcessBreaksAndInjuries(int TS) 
+{
 	int cnt;
 	Cook** arr = BreakingCooks.toArray(cnt);
 	
-	for (int i = cnt - 1; i >= 0; i--) {
+	for (int i = cnt - 1; i >= 0; i--) 
+	{
 		Cook* ck = arr[i];
 		ck->AddBreakTime(1);
-		if (ck->GetBreakEndTime() <= TS) {
+		if (ck->GetBreakEndTime() <= TS) 
+		{
 			ck->EndBreak();
 			ReturnCookToAvailable(ck);
 			Cook* temp;
@@ -411,10 +584,12 @@ void Restaurant::ProcessBreaksAndInjuries(int TS) {
 	delete[] arr;
 	
 	arr = InjuredCooks.toArray(cnt);
-	for (int i = cnt - 1; i >= 0; i--) {
+	for (int i = cnt - 1; i >= 0; i--) 
+	{
 		Cook* ck = arr[i];
 		ck->AddInjuryTime(1);
-		if (ck->GetInjuryEndTime() <= TS) {
+		if (ck->GetInjuryEndTime() <= TS) 
+		{
 			ck->EndInjury();
 			ReturnCookToAvailable(ck);
 			Cook* temp;
@@ -424,28 +599,47 @@ void Restaurant::ProcessBreaksAndInjuries(int TS) {
 	delete[] arr;
 }
 
-void Restaurant::UpdateCookStats(int TS) {
-	int cntN, cntG, cntV;
-	Cook** arrN = AvailableNormal.toArray(cntN);
-	for (int i = 0; i < cntN; i++) arrN[i]->AddIdleTime(1);
-	delete[] arrN;
+void Restaurant::UpdateCookStats(int TS) 
+{
+	int cnt;
+	Cook** arr;
 	
-	Cook** arrG = AvailableVegan.toArray(cntG);
-	for (int i = 0; i < cntG; i++) arrG[i]->AddIdleTime(1);
-	delete[] arrG;
+	arr = AvailableNormal.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		arr[i]->AddIdleTime(1);
+	delete[] arr;
 	
-	Cook** arrV = AvailableVIP.toArray(cntV);
-	for (int i = 0; i < cntV; i++) arrV[i]->AddIdleTime(1);
-	delete[] arrV;
+	arr = AvailableVegan.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		arr[i]->AddIdleTime(1);
+	delete[] arr;
+	
+	arr = AvailableVIP.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		arr[i]->AddIdleTime(1);
+	delete[] arr;
+	
+	arr = AvailableFrozen.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		arr[i]->AddIdleTime(1);
+	delete[] arr;
+	
+	arr = AvailableCatering.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		arr[i]->AddIdleTime(1);
+	delete[] arr;
 }
 
-void Restaurant::PromoteNormalOrder(int orderID, double extraMoney) {
+void Restaurant::PromoteNormalOrder(int orderID, double extraMoney) 
+{
 	Queue<Order*> tempQueue;
 	Order* ord;
 	bool found = false;
 	
-	while (WaitingNormal.dequeue(ord)) {
-		if (!found && ord->GetID() == orderID) {
+	while (WaitingNormal.dequeue(ord)) 
+	{
+		if (!found && ord->GetID() == orderID) 
+		{
 			ord->setType(TYPE_VIP);
 			ord->setTotalMoney(ord->getTotalMoney() + extraMoney);
 			WaitingVIP.enqueue(ord);
@@ -453,58 +647,83 @@ void Restaurant::PromoteNormalOrder(int orderID, double extraMoney) {
 			totalNormalOrders--;
 			totalVIPOrders++;
 		}
-		else {
+		else 
+		{
 			tempQueue.enqueue(ord);
 		}
 	}
 	
-	while (tempQueue.dequeue(ord)) {
+	while (tempQueue.dequeue(ord)) 
+	{
 		WaitingNormal.enqueue(ord);
 	}
 }
 
-void Restaurant::PrepareDrawingList() {
+void Restaurant::PrepareDrawingList() 
+{
 	pGUI->ResetDrawingList();
 	
 	int cnt;
 	Cook** cooks = AllCooks.toArray(cnt);
-	for (int i = 0; i < cnt; i++) pGUI->AddToDrawingList(cooks[i]);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(cooks[i]);
 	delete[] cooks;
 
 	Order** arr;
 
 	arr = WaitingNormal.toArray(cnt);
-	for (int i = 0; i < cnt; i++) pGUI->AddToDrawingList(arr[i]);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(arr[i]);
 	delete[] arr;
 
 	arr = WaitingVegan.toArray(cnt);
-	for (int i = 0; i < cnt; i++) pGUI->AddToDrawingList(arr[i]);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(arr[i]);
 	delete[] arr;
 
 	arr = WaitingVIP.toArray(cnt);
-	for (int i = 0; i < cnt; i++) pGUI->AddToDrawingList(arr[i]);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(arr[i]);
+	delete[] arr;
+
+	arr = WaitingFrozen.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(arr[i]);
+	delete[] arr;
+
+	arr = WaitingCatering.toArray(cnt);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(arr[i]);
 	delete[] arr;
 
 	InService** isvarr = InServiceList.toArray(cnt);
-	for (int i = 0; i < cnt; i++) pGUI->AddToDrawingList(isvarr[i]->order);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(isvarr[i]->order);
 	delete[] isvarr;
 
 	arr = FinishedOrders.toArray(cnt);
-	for (int i = 0; i < cnt; i++) pGUI->AddToDrawingList(arr[i]);
+	for (int i = 0; i < cnt; i++) 
+		pGUI->AddToDrawingList(arr[i]);
 	delete[] arr;
 }
 
-void Restaurant::SortResults() {
+void Restaurant::SortResults() 
+{
 	int cnt;
 	OrderResult** arr = Results.toArray(cnt);
 	
-	for (int i = 0; i < cnt - 1; i++) {
-		for (int j = 0; j < cnt - i - 1; j++) {
-			bool swap = false;
-			if (arr[j]->FT > arr[j+1]->FT) swap = true;
-			else if (arr[j]->FT == arr[j+1]->FT && arr[j]->ST > arr[j+1]->ST) swap = true;
+	for (int i = 0; i < cnt - 1; i++) 
+	{
+		for (int j = 0; j < cnt - i - 1; j++) 
+		{
+			bool doSwap = false;
+			if (arr[j]->FT > arr[j+1]->FT) 
+				doSwap = true;
+			else if (arr[j]->FT == arr[j+1]->FT && arr[j]->ST > arr[j+1]->ST) 
+				doSwap = true;
 			
-			if (swap) {
+			if (doSwap) 
+			{
 				OrderResult* temp = arr[j];
 				arr[j] = arr[j+1];
 				arr[j+1] = temp;
@@ -513,13 +732,15 @@ void Restaurant::SortResults() {
 	}
 	
 	Results.DeleteAll();
-	for (int i = 0; i < cnt; i++) {
+	for (int i = 0; i < cnt; i++) 
+	{
 		Results.InsertEnd(arr[i]);
 	}
 	delete[] arr;
 }
 
-void Restaurant::Phase2Simulation(PROG_MODE mode) {
+void Restaurant::Phase2Simulation(PROG_MODE mode) 
+{
 	CurrentTimeStep = 1;
 	PrepareDrawingList();
 
@@ -527,7 +748,8 @@ void Restaurant::Phase2Simulation(PROG_MODE mode) {
 	bool isStep = (mode == MODE_STEP);
 	bool isSilent = (mode == MODE_SLNT);
 
-	while (true) {
+	while (true) 
+	{
 		ExecuteEvents(CurrentTimeStep);
 		CheckAutoPromotion(CurrentTimeStep);
 		ProcessBreaksAndInjuries(CurrentTimeStep);
@@ -535,7 +757,8 @@ void Restaurant::Phase2Simulation(PROG_MODE mode) {
 		TryAssignWaitingOrders(CurrentTimeStep);
 		UpdateCookStats(CurrentTimeStep);
 
-		if (!isSilent) {
+		if (!isSilent) 
+		{
 			PrepareDrawingList();
 			pGUI->UpdateInterface();
 			
@@ -553,16 +776,19 @@ void Restaurant::Phase2Simulation(PROG_MODE mode) {
 				" Done:" + to_string(Results.getCount());
 			pGUI->PrintMessage(msg);
 			
-			if (isInteractive) {
+			if (isInteractive) 
+			{
 				pGUI->waitForClick();
 			}
-			else if (isStep) {
+			else if (isStep) 
+			{
 				Sleep(1000);
 			}
 		}
 
 		if (EventsQueue.isEmpty() && InServiceList.isEmpty() && 
 			WaitingNormal.isEmpty() && WaitingVegan.isEmpty() && WaitingVIP.isEmpty() &&
+			WaitingFrozen.isEmpty() && WaitingCatering.isEmpty() &&
 			BreakingCooks.isEmpty() && InjuredCooks.isEmpty())
 			break;
 
@@ -574,46 +800,55 @@ void Restaurant::Phase2Simulation(PROG_MODE mode) {
 	pGUI->waitForClick();
 }
 
-void Restaurant::Phase1SimpleSimulation(PROG_MODE mode) {
+void Restaurant::Phase1SimpleSimulation(PROG_MODE mode) 
+{
 	CurrentTimeStep = 1;
 	PrepareDrawingList();
 
 	bool isInteractive = (mode == MODE_INTR);
 	bool isStep = (mode == MODE_STEP);
 
-	while (true) {
+	while (true) 
+	{
 		ExecuteEvents(CurrentTimeStep);
 
 		Order* ord;
-		while (WaitingNormal.peekFront(ord) && CurrentTimeStep - ord->GetArrTime() >= AutoP) {
+		while (WaitingNormal.peekFront(ord) && CurrentTimeStep - ord->GetArrTime() >= AutoP) 
+		{
 			WaitingNormal.dequeue(ord);
 			ord->setType(TYPE_VIP);
 			WaitingVIP.enqueue(ord);
 		}
 
 		Order* o = nullptr;
-		if (!WaitingVIP.isEmpty()) {
+		if (!WaitingVIP.isEmpty()) 
+		{
 			Order* top = nullptr;
 			WaitingVIP.peekFront(top);
-			if (top && top->GetArrTime() < CurrentTimeStep) {
+			if (top && top->GetArrTime() < CurrentTimeStep) 
+			{
 				WaitingVIP.dequeue(o);
 				o->setStatus(SRV);
 				o->SetServTime(CurrentTimeStep);
 				Phase1InService.InsertEnd(o);
 			}
 		}
-		if (!WaitingVegan.isEmpty()) {
+		if (!WaitingVegan.isEmpty()) 
+		{
 			Order* topVegan = nullptr;
-			if (WaitingVegan.peekFront(topVegan) && topVegan->GetArrTime() < CurrentTimeStep) {
+			if (WaitingVegan.peekFront(topVegan) && topVegan->GetArrTime() < CurrentTimeStep) 
+			{
 				WaitingVegan.dequeue(o);
 				o->setStatus(SRV);
 				o->SetServTime(CurrentTimeStep);
 				Phase1InService.InsertEnd(o);
 			}
 		}
-		if (!WaitingNormal.isEmpty()) {
+		if (!WaitingNormal.isEmpty()) 
+		{
 			Order* topNormal = nullptr;
-			if (WaitingNormal.peekFront(topNormal) && topNormal->GetArrTime() < CurrentTimeStep) {
+			if (WaitingNormal.peekFront(topNormal) && topNormal->GetArrTime() < CurrentTimeStep) 
+			{
 				WaitingNormal.dequeue(o);
 				o->setStatus(SRV);
 				o->SetServTime(CurrentTimeStep);
@@ -621,7 +856,8 @@ void Restaurant::Phase1SimpleSimulation(PROG_MODE mode) {
 			}
 		}
 
-		if (CurrentTimeStep % 5 == 0 && !Phase1InService.isEmpty()) {
+		if (CurrentTimeStep % 5 == 0 && !Phase1InService.isEmpty()) 
+		{
 			Order* finished;
 			Phase1InService.removeHead(finished);
 			finished->setStatus(DONE);
@@ -632,10 +868,12 @@ void Restaurant::Phase1SimpleSimulation(PROG_MODE mode) {
 		PrepareDrawingList();
 		pGUI->UpdateInterface();
 		
-		if (isInteractive) {
+		if (isInteractive) 
+		{
 			pGUI->waitForClick();
 		}
-		else if (isStep) {
+		else if (isStep) 
+		{
 			Sleep(1000);
 		}
 
@@ -649,7 +887,8 @@ void Restaurant::Phase1SimpleSimulation(PROG_MODE mode) {
 	pGUI->PrintMessage("Phase-1 Simple Simulation Finished");
 }
 
-void Restaurant::Phase1Simulation(PROG_MODE mode) {
+void Restaurant::Phase1Simulation(PROG_MODE mode) 
+{
 	Phase1SimpleSimulation(mode);
 }
 
@@ -681,11 +920,13 @@ void Restaurant::CancelNormalOrder(int orderID)
 	}
 }
 
-void Restaurant::WriteOutputFile() {
+void Restaurant::WriteOutputFile() 
+{
 	string outName = inputFileName + "_output.txt";
 	ofstream outFile(outName);
 	
-	if (!outFile.is_open()) return;
+	if (!outFile.is_open()) 
+		return;
 	
 	SortResults();
 	
@@ -693,51 +934,75 @@ void Restaurant::WriteOutputFile() {
 	OrderResult** resArr = Results.toArray(cnt);
 	
 	outFile << "FT\tID\tAT\tWT\tST\n";
-	for (int i = 0; i < cnt; i++) {
+	for (int i = 0; i < cnt; i++) 
+	{
 		outFile << resArr[i]->FT << "\t" << resArr[i]->ID << "\t" 
 			<< resArr[i]->AT << "\t" << resArr[i]->WT << "\t" << resArr[i]->ST << "\n";
 	}
 	
-	int totalOrders = totalNormalOrders + totalVeganOrders + totalVIPOrders;
+	int totalOrders = totalNormalOrders + totalVeganOrders + totalVIPOrders + 
+		totalFrozenOrders + totalCateringOrders;
 	outFile << "\nOrders: " << totalOrders << " [Norm:" << totalNormalOrders 
-		<< ", Veg:" << totalVeganOrders << ", VIP:" << totalVIPOrders << "]\n";
+		<< ", Veg:" << totalVeganOrders << ", VIP:" << totalVIPOrders 
+		<< ", Frozen:" << totalFrozenOrders << ", Catering:" << totalCateringOrders << "]\n";
 	
-	int numN = 0, numG = 0, numV = 0;
+	int numN = 0, numG = 0, numV = 0, numF = 0, numC = 0;
 	Cook** cooks = AllCooks.toArray(cnt);
-	for (int i = 0; i < cnt; i++) {
-		if (cooks[i]->GetType() == TYPE_NRM) numN++;
-		else if (cooks[i]->GetType() == TYPE_VGAN) numG++;
-		else numV++;
+	for (int i = 0; i < cnt; i++) 
+	{
+		switch (cooks[i]->GetType())
+		{
+		case TYPE_NRM: numN++; break;
+		case TYPE_VGAN: numG++; break;
+		case TYPE_VIP: numV++; break;
+		case TYPE_FROZEN: numF++; break;
+		case TYPE_CATERING: numC++; break;
+		default: break;
+		}
 	}
 	outFile << "Cooks: " << AllCooks.getCount() << " [Norm:" << numN 
-		<< ", Veg:" << numG << ", VIP:" << numV << "]\n";
+		<< ", Veg:" << numG << ", VIP:" << numV 
+		<< ", Frozen:" << numF << ", Catering:" << numC << "]\n";
 	
 	double totalWT = 0, totalST = 0;
 	OrderResult** resArr2 = Results.toArray(cnt);
-	for (int i = 0; i < cnt; i++) {
+	for (int i = 0; i < cnt; i++) 
+	{
 		totalWT += resArr2[i]->WT;
 		totalST += resArr2[i]->ST;
 	}
 	delete[] resArr2;
 	
 	int resCnt = Results.getCount();
-	if (resCnt > 0) {
+	if (resCnt > 0) 
+	{
 		outFile << fixed << setprecision(2);
 		outFile << "Avg Wait = " << (totalWT / resCnt) << ", Avg Serv = " << (totalST / resCnt) << "\n";
 	}
 	
 	double autoPercent = 0;
-	if (totalNormalOrders + autoPromotedCount > 0) {
-		autoPercent = (double)autoPromotedCount / (totalNormalOrders + autoPromotedCount) * 100.0;
+	if (totalNormalOrders + autoPromotedCount > 0) 
+	{
+		autoPercent = static_cast<double>(autoPromotedCount) / (totalNormalOrders + autoPromotedCount) * 100.0;
 	}
 	outFile << "Auto-promoted: " << autoPromotedCount << " (" << fixed << setprecision(1) << autoPercent << "%)\n";
 	outFile << "Late Orders: " << lateOrdersCount << "\n";
 	
 	outFile << "\n--- Per-Cook Statistics ---\n";
-	for (int i = 0; i < cnt; i++) {
+	for (int i = 0; i < cnt; i++) 
+	{
 		Cook* c = cooks[i];
-		string typeStr = (c->GetType() == TYPE_NRM) ? "N" : (c->GetType() == TYPE_VGAN) ? "G" : "V";
-		outFile << "Cook " << typeStr << c->GetID() << ": ";
+		string typeStr;
+		switch (c->GetType())
+		{
+		case TYPE_NRM: typeStr = "N"; break;
+		case TYPE_VGAN: typeStr = "G"; break;
+		case TYPE_VIP: typeStr = "V"; break;
+		case TYPE_FROZEN: typeStr = "F"; break;
+		case TYPE_CATERING: typeStr = "C"; break;
+		default: typeStr = "?"; break;
+		}
+		outFile << "Cook " << typeStr << c->GetID() << " (Speed:" << c->GetBaseSpeed() << "): ";
 		outFile << "Orders [Norm:" << c->GetHandledNormal() 
 			<< ", Veg:" << c->GetHandledVegan() 
 			<< ", VIP:" << c->GetHandledVIP() << "], ";

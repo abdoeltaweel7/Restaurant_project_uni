@@ -19,13 +19,27 @@ void ArrivalEvent::Execute(Restaurant* pRest)
     pOrd->SetArrTime(EventTime);        // Ãæ getEventTime()
     pOrd->setStatus(WAIT);
 
-    // Phase 1: äÖíÝ ÇáØáÈ ááÞÇÆãÉ ÇáÕÍíÍÉ
-    if (OrdType == TYPE_NRM)
+    switch (OrdType)
+    {
+    case TYPE_NRM:
         pRest->AddWaitingNormal(pOrd);
-    else if (OrdType == TYPE_VGAN)
+        break;
+    case TYPE_VGAN:
         pRest->AddWaitingVegan(pOrd);
-    else // VIP
+        break;
+    case TYPE_VIP:
         pRest->AddWaitingVIP(pOrd);
+        break;
+    case TYPE_FROZEN:
+        pRest->AddWaitingFrozen(pOrd);
+        break;
+    case TYPE_CATERING:
+        pRest->AddWaitingCatering(pOrd);
+        break;
+    default:
+        pRest->AddWaitingNormal(pOrd);
+        break;
+    }
 }
 
 

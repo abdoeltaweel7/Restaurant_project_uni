@@ -123,6 +123,9 @@
     <ClInclude Include="Events\PromotionEvent.h">
       <Filter>Restaurant</Filter>
     </ClInclude>
+    <ClInclude Include="Generic_DS\CookPriorityQueue.h">
+      <Filter>Restaurant</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Demo_Main.cpp" />

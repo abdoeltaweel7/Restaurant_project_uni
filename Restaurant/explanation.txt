@@ -4,7 +4,7 @@ Phase 2 Implementation Explanation
 1. COOK CLASS
 -------------
 Fields:
-- baseSpeed: Original speed from input file
+- baseSpeed: Original speed from input file (with variation)
 - curSpeed: Current speed affected by fatigue
 - breakEndTime: Timestamp when break ends
 - injuryEndTime: Timestamp when injury recovery ends
@@ -23,20 +23,6 @@ Methods:
 - CheckForInjury(): Random check based on injuryChance
 - GetUtilization(): Calculates busy/(busy+idle+break+injury) * 100
 
-Fatigue Rule:
-- After completing each order, speed is reduced by 5%
-- Minimum speed is always 1
-- Speed is fully restored after a break
-
-Overtime Rule:
-- If VIP waiting queue has more than 5 orders, cook skips break
-- Skipping break applies 10% speed penalty and increases injury chance by 5%
-
-Injury Rule:
-- Base 2% chance of injury after each order
-- Injury duration is 5 timesteps
-- After injury ends, cook works at 50% base speed until next break
-
 
 2. ORDER CLASS
 --------------
@@ -49,110 +35,123 @@ Methods:
 - CalculateDeadline(): D = AT + Size + (Money/50)
 - IsLate(): Returns true if FinishTime > deadline
 - CalculatePriority(currentTS): Weighted priority for VIP orders
-- SetServedSoFar(): For preemption tracking
-- GetRemainingSize(): Returns Size (original - served)
 
 Priority Formula for VIP Orders:
 priority = (Money * 1.0) + ((currentTS - ArrTime) * 0.5) - (Size * 0.2)
-- Higher money = higher priority
-- Longer wait = higher priority
-- Larger size = slightly lower priority (to process smaller orders faster)
 
 
-3. PRIORITY QUEUE
------------------
-- currentTS field for dynamic priority calculation
-- setCurrentTS(): Updates timestamp for priority calculation
-- reorderAll(): Re-sorts queue when priorities change (due to time passing)
-- peekFront(): Check front without removing
-- getCount(): Returns number of items in queue
+3. ORDER/COOK TYPES
+-------------------
+Original Types:
+- Normal (N): Standard orders, served by Normal or VIP cooks
+- Vegan (G): Plant-based orders, served by Vegan cooks only
+- VIP (V): Priority orders, served by VIP ? Normal ? Vegan cooks
+
+**BONUS: Additional Types (+5%)**
+- Frozen (F): Pre-prepared frozen food orders, served by Frozen or Normal cooks
+- Catering (C): Large catering orders, served by Catering ? Normal ? VIP cooks
+
+Colors in GUI:
+- Normal: RED
+- Vegan: DARKBLUE
+- VIP: GOLD
+- Frozen: CYAN
+- Catering: MAGENTA
 
 
-4. ORDER ASSIGNMENT RULES
+4. **BONUS: VARIABLE COOK SPEED AND BREAK TIME (+5%)**
+------------------------------------------------------
+- Each cook has individual speed = BaseSpeed ± random(0-2)
+- Each cook has individual break duration = BaseBreak ± random(0-2)
+- Minimum speed/break is 1
+- CookPriorityQueue sorts cooks by speed (highest first)
+- Higher-speed cooks get priority when assigning orders
+
+Implementation:
+- CookPriorityQueue data structure (sorted by speed descending)
+- When cook becomes available, inserted in priority order
+- When assigning order, fastest available cook is selected first
+
+
+5. ORDER ASSIGNMENT RULES
 -------------------------
-1. VIP Orders: VIP cooks -> Normal cooks -> Vegan cooks
+1. VIP Orders: VIP cooks ? Normal cooks ? Vegan cooks
 2. Vegan Orders: Vegan cooks only
-3. Normal Orders: Normal cooks -> VIP cooks (never Vegan)
+3. Normal Orders: Normal cooks ? VIP cooks
+4. Frozen Orders: Frozen cooks ? Normal cooks
+5. Catering Orders: Catering cooks ? Normal cooks ? VIP cooks
 
 Preemption:
-- When VIP order arrives and no cooks available
-- Only Normal orders can be preempted
-- Selection: Order with least service time so far (minimum negative impact)
-- Preempted order keeps original arrival time, size reduced by dishes completed
-- Preempted order returns to Normal waiting queue
-
-Auto-Promotion:
-- Normal orders waiting more than AutoP timesteps become VIP
-- wasAutoPromoted flag set for statistics
+- Only Normal orders can be preempted for VIP
+- Selection: Order with least service time so far
 
 
-5. SIMULATION LOOP
+6. SIMULATION LOOP
 ------------------
-Main Simulation Loop (Phase2Simulation):
-1. ExecuteEvents(CurrentTimeStep) - Process arrivals, cancellations, promotions
-2. CheckAutoPromotion(CurrentTimeStep) - Auto-promote old normal orders
-3. ProcessBreaksAndInjuries(CurrentTimeStep) - Handle cook breaks/injuries
-4. FinishCompletedOrders(CurrentTimeStep) - Complete orders, update stats
-5. TryAssignWaitingOrders(CurrentTimeStep) - Assign orders to available cooks
-6. UpdateCookStats(CurrentTimeStep) - Track idle time for available cooks
+1. ExecuteEvents(CurrentTimeStep)
+2. CheckAutoPromotion(CurrentTimeStep)
+3. ProcessBreaksAndInjuries(CurrentTimeStep)
+4. FinishCompletedOrders(CurrentTimeStep)
+5. TryAssignWaitingOrders(CurrentTimeStep)
+6. UpdateCookStats(CurrentTimeStep)
 7. Update GUI (if not silent mode)
 8. Check end condition
 
 
-6. OUTPUT FILE FORMAT
+7. OUTPUT FILE FORMAT
 ---------------------
 File: [inputname]_output.txt
 
 Contents:
 - Header: FT ID AT WT ST
 - Order results sorted by FT, then by ST
-- Statistics:
-  - Total orders (Norm, Veg, VIP counts)
-  - Total cooks (Norm, Veg, VIP counts)
-  - Average waiting time
-  - Average service time
-  - Auto-promoted count and percentage
-  - Late orders count
-  - Per-cook statistics
+- Statistics including new types (Frozen, Catering)
+- Per-cook statistics with individual speed shown
 
 
-7. KEY CALCULATIONS
+8. KEY CALCULATIONS
 -------------------
-
-Service Time (ST):
-ST = ceil(RemainingSize / CookSpeed)
-
-Waiting Time (WT):
-WT = ServTime - ArrTime
-
-Finish Time (FT):
-FT = ServTime + ST = AT + WT + ST
-
-Deadline (D):
-D = AT + Size + floor(Money / 50)
-Order is late if FT > D
-
-Utilization:
-Utilization = BusyTime / (BusyTime + IdleTime + BreakTime + InjuryTime) * 100%
+Service Time (ST): ceil(RemainingSize / CookSpeed)
+Waiting Time (WT): ServTime - ArrTime
+Finish Time (FT): AT + WT + ST
+Deadline (D): AT + Size + floor(Money / 50)
+Utilization: BusyTime / (BusyTime + IdleTime + BreakTime + InjuryTime) * 100%
 
 
-8. PROGRAM MODES
+9. PROGRAM MODES
 ----------------
-- MODE_INTR (Interactive): Waits for click each timestep
-- MODE_STEP (Step-by-Step): 1 second delay between timesteps
-- MODE_SLNT (Silent): No GUI updates, only produces output file
+- Interactive: Waits for click each timestep
+- Step-by-Step: 1 second delay between timesteps
+- Silent: No GUI updates, only produces output file
 
 
-9. DATA STRUCTURES
-------------------
-All implemented from scratch (NO STL):
-- Queue<T>: Template queue for waiting orders, available cooks, events
-- LinkedList<T>: Template linked list for cooks, in-service orders, results
-- PriorityQueue: Specialized for VIP orders with weighted priority
+10. DATA STRUCTURES (All from scratch - NO STL)
+-----------------------------------------------
+- Queue<T>: Template queue for waiting orders, events
+- LinkedList<T>: Template linked list for cooks, results
+- PriorityQueue: For VIP orders (weighted priority)
+- CookPriorityQueue: For available cooks (sorted by speed) **BONUS**
 - Node<T>: Template node for linked structures
 
 
-10. MEMORY MANAGEMENT
+11. BONUS SUMMARY
+-----------------
+[+5%] Variable Cook Speed and Break Time:
+- Cooks of same type have different speeds (±2 variation)
+- Cooks of same type have different break durations (±2 variation)
+- CookPriorityQueue sorts by speed (highest priority first)
+- Output shows individual cook speed
+
+[+5%] Additional Order/Cook Types:
+- TYPE_FROZEN: Pre-prepared frozen food
+  - Served by: Frozen cooks ? Normal cooks
+  - Color: CYAN
+- TYPE_CATERING: Large catering orders
+  - Served by: Catering cooks ? Normal ? VIP cooks
+  - Color: MAGENTA
+
+
+12. MEMORY MANAGEMENT
 ---------------------
 - Orders allocated in ArrivalEvent::Execute()
 - Orders deleted when cancelled or in Restaurant destructor

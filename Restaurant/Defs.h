@@ -10,6 +10,8 @@ enum ORD_TYPE	//types of orders
 	TYPE_NRM,	//normal order
 	TYPE_VGAN,	//vegan
 	TYPE_VIP,	//VIP
+	TYPE_FROZEN,	//frozen
+	TYPE_CATERING,	//catering
 	TYPE_CNT	//Number of types
 
 };

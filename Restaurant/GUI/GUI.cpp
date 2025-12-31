@@ -9,6 +9,8 @@ GUI::GUI()
 	DrawingColors[TYPE_NRM] = RED;
 	DrawingColors[TYPE_VGAN] = DARKBLUE;
 	DrawingColors[TYPE_VIP] = GOLD;
+	DrawingColors[TYPE_FROZEN] = CYAN;
+	DrawingColors[TYPE_CATERING] = MAGENTA;
 
 	ClearStatusBar();
 	ClearDrawingArea(); 

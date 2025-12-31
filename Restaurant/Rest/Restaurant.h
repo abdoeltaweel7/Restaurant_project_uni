@@ -6,6 +6,7 @@
 #include "..\GUI\GUI.h"
 #include "..\Generic_DS\Queue.h"
 #include "..\Generic_DS\LinkedList.h"
+#include "..\Generic_DS\CookPriorityQueue.h"
 #include "..\Events\Event.h"
 #include "..\Generic_DS\PriorityQueue.h"
 #include "Order.h"
@@ -13,7 +14,8 @@
 #include <string>
 using namespace std;
 
-struct OrderResult {
+struct OrderResult 
+{
 	int FT;
 	int ID;
 	int AT;
@@ -21,7 +23,8 @@ struct OrderResult {
 	int ST;
 };
 
-struct InService {
+struct InService 
+{
 	Cook* cook;
 	Order* order;
 	int finishTS;
@@ -38,8 +41,17 @@ private:
 	int CurrentTimeStep;
 	
 	LinkedList<Cook*> AllCooks;
-	Queue<Cook*> AvailableNormal, AvailableVegan, AvailableVIP;
-	Queue<Order*> WaitingNormal, WaitingVegan;
+	
+	CookPriorityQueue AvailableNormal;
+	CookPriorityQueue AvailableVegan;
+	CookPriorityQueue AvailableVIP;
+	CookPriorityQueue AvailableFrozen;
+	CookPriorityQueue AvailableCatering;
+	
+	Queue<Order*> WaitingNormal;
+	Queue<Order*> WaitingVegan;
+	Queue<Order*> WaitingFrozen;
+	Queue<Order*> WaitingCatering;
 	PriorityQueue WaitingVIP;
 
 	LinkedList<InService*> InServiceList;
@@ -47,12 +59,14 @@ private:
 	Queue<Order*> FinishedOrders;
 	LinkedList<OrderResult*> Results;
 	
-	int BO, BN, BG, BV;
+	int BO, BN, BG, BV, BF, BC;
 	LinkedList<Order*> Phase1InService;
 	
 	int totalNormalOrders;
 	int totalVeganOrders;
 	int totalVIPOrders;
+	int totalFrozenOrders;
+	int totalCateringOrders;
 	int autoPromotedCount;
 	int lateOrdersCount;
 
@@ -72,6 +86,8 @@ public:
 	void AddWaitingNormal(Order* p);
 	void AddWaitingVegan(Order* p);
 	void AddWaitingVIP(Order* p);
+	void AddWaitingFrozen(Order* p);
+	void AddWaitingCatering(Order* p);
 
 	void LoadInputFile();
 	void Phase1Simulation(PROG_MODE mode);
@@ -84,6 +100,8 @@ public:
 	Cook* GetAvailableCookForVIP();
 	Cook* GetAvailableCookForVegan();
 	Cook* GetAvailableCookForNormal();
+	Cook* GetAvailableCookForFrozen();
+	Cook* GetAvailableCookForCatering();
 	
 	bool TryPreemptForVIP(Order* vipOrder, int TS);
 	void ReturnCookToAvailable(Cook* ck);
