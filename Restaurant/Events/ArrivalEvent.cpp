@@ -16,7 +16,7 @@ void ArrivalEvent::Execute(Restaurant* pRest)
 
     pOrd->SetSize(OrdSize);
     pOrd->setTotalMoney(OrdMoney);
-    pOrd->SetArrTime(EventTime);        // Ãæ getEventTime()
+    pOrd->SetArrTime(EventTime); 
     pOrd->setStatus(WAIT);
 
     switch (OrdType)

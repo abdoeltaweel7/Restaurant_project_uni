@@ -1,21 +1,21 @@
 FT	ID	AT	WT	ST
+13	1	7	1	5
 14	2	9	1	4
 14	3	9	1	4
-16	1	7	1	8
 29	5	19	1	9
 31	4	12	1	18
 37	6	25	1	11
 
-Orders: 6 [Norm:3, Veg:2, VIP:1]
-Cooks: 9 [Norm:5, Veg:3, VIP:1]
-Avg Wait = 1.00, Avg Serv = 9.00
+Orders: 6 [Norm:3, Veg:2, VIP:1, Frozen:0, Catering:0]
+Cooks: 9 [Norm:5, Veg:3, VIP:1, Frozen:0, Catering:0]
+Avg Wait = 1.00, Avg Serv = 8.50
 Auto-promoted: 0 (0.0%)
 Late Orders: 0
 
 --- Per-Cook Statistics ---
-Cook N1: Orders [Norm:1, Veg:0, VIP:0], Busy: 8, Idle: 29, Break/Injury: 0, Utilization: 21.6%
-Cook N2: Orders [Norm:1, Veg:0, VIP:0], Busy: 4, Idle: 33, Break/Injury: 0, Utilization: 10.8%
-Cook N3: Orders [Norm:1, Veg:0, VIP:0], Busy: 9, Idle: 28, Break/Injury: 0, Utilization: 24.3%
-Cook N4: Orders [Norm:0, Veg:0, VIP:0], Busy: 0, Idle: 37, Break/Injury: 0, Utilization: 0.0%
-Cook N5: Orders [Norm:0, Veg:0, VIP:0], Busy: 0, Idle: 37, Break/Injury: 0, Utilization: 0.0%
-Cook G6: Orders [Norm:0, Veg:1, VIP:0], Busy: 18, Idle: 19, Break/Injury: 0, Utilization: 48.6%
+Cook N1 (Speed:2): Orders [Norm:1, Veg:0, VIP:0], Busy: 4, Idle: 33, Break/Injury: 0, Utilization: 10.8%
+Cook N2 (Speed:3): Orders [Norm:1, Veg:0, VIP:0], Busy: 5, Idle: 32, Break/Injury: 0, Utilization: 13.5%
+Cook N3 (Speed:2): Orders [Norm:1, Veg:0, VIP:0], Busy: 9, Idle: 28, Break/Injury: 0, Utilization: 24.3%
+Cook N4 (Speed:2): Orders [Norm:0, Veg:0, VIP:0], Busy: 0, Idle: 37, Break/Injury: 0, Utilization: 0.0%
+Cook N5 (Speed:2): Orders [Norm:0, Veg:0, VIP:0], Busy: 0, Idle: 37, Break/Injury: 0, Utilization: 0.0%
+Cook G6 (Speed:2): Orders [Norm:0, Veg:0, VIP:0], Busy: 0, Idle: 37, Break/Injury: 0, Utilization: 0.0%
