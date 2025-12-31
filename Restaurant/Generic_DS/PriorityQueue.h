@@ -4,44 +4,58 @@
 
 #include "..\Rest\Order.h"
 
-class PriorityQueue {
+class PriorityQueue 
+{
 private:
-    struct Node {
+    struct Node 
+    {
         Order* data;
         Node* next;
+        
         Node(Order* o) : data(o), next(nullptr) {}
     };
+    
     Node* head;
     int currentTS;
 
-    double calcPriority(Order* o) const {
+    double calcPriority(Order* o) const
+    {
         return o->getTotalMoney() * 1.0 + (currentTS - o->GetArrTime()) * 0.5 - o->GetSize() * 0.2;
     }
 
 public:
     PriorityQueue() : head(nullptr), currentTS(1) {}
 
-    ~PriorityQueue() {
-        while (head) {
+    ~PriorityQueue()
+    {
+        while (head) 
+        {
             Node* temp = head;
             head = head->next;
             delete temp;
         }
     }
 
-    void setCurrentTS(int ts) { currentTS = ts; }
+    void setCurrentTS(int ts) 
+    { 
+        currentTS = ts; 
+    }
 
-    void enqueue(Order* newOrder) {
+    void enqueue(Order* newOrder)
+    {
         Node* newNode = new Node(newOrder);
         double newPri = calcPriority(newOrder);
 
-        if (!head || calcPriority(head->data) < newPri) {
+        if (!head || calcPriority(head->data) < newPri) 
+        {
             newNode->next = head;
             head = newNode;
         }
-        else {
+        else 
+        {
             Node* curr = head;
-            while (curr->next && calcPriority(curr->next->data) >= newPri) {
+            while (curr->next && calcPriority(curr->next->data) >= newPri) 
+            {
                 curr = curr->next;
             }
             newNode->next = curr->next;
@@ -49,8 +63,10 @@ public:
         }
     }
 
-    bool dequeue(Order*& item) {
-        if (!head) return false;
+    bool dequeue(Order*& item)
+    {
+        if (!head) 
+            return false;
         Node* temp = head;
         item = head->data;
         head = head->next;
@@ -58,57 +74,84 @@ public:
         return true;
     }
 
-    bool peekFront(Order*& item) const {
-        if (!head) return false;
+    bool peekFront(Order*& item) const
+    {
+        if (!head) 
+            return false;
         item = head->data;
         return true;
     }
 
-    bool isEmpty() const { return head == nullptr; }
+    bool isEmpty() const 
+    { 
+        return head == nullptr; 
+    }
 
-    int getCount() const {
+    int getCount() const
+    {
         int c = 0;
         Node* p = head;
-        while (p) { c++; p = p->next; }
+        while (p) 
+        { 
+            c++; 
+            p = p->next; 
+        }
         return c;
     }
 
-    Order** toArray(int& count) const {
+    Order** toArray(int& count) const
+    {
         count = 0;
         Node* p = head;
-        while (p) { count++; p = p->next; }
+        while (p) 
+        { 
+            count++; 
+            p = p->next; 
+        }
 
-        if (count == 0) return nullptr;
-        Order** arr = new Order * [count];
+        if (count == 0) 
+            return nullptr;
+            
+        Order** arr = new Order*[count];
         p = head;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) 
+        {
             arr[i] = p->data;
             p = p->next;
         }
         return arr;
     }
 
-    void reorderAll() {
-        if (!head || !head->next) return;
+    void reorderAll()
+    {
+        if (!head || !head->next) 
+            return;
 
         int cnt = 0;
         Node* p = head;
-        while (p) { cnt++; p = p->next; }
+        while (p) 
+        { 
+            cnt++; 
+            p = p->next; 
+        }
 
-        Order** arr = new Order * [cnt];
+        Order** arr = new Order*[cnt];
         p = head;
-        for (int i = 0; i < cnt; i++) {
+        for (int i = 0; i < cnt; i++) 
+        {
             arr[i] = p->data;
             p = p->next;
         }
 
-        while (head) {
+        while (head) 
+        {
             Node* temp = head;
             head = head->next;
             delete temp;
         }
 
-        for (int i = 0; i < cnt; i++) {
+        for (int i = 0; i < cnt; i++) 
+        {
             enqueue(arr[i]);
         }
         delete[] arr;

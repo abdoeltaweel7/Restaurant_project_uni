@@ -23,7 +23,7 @@ public:
 	Order(int ID, ORD_TYPE r_Type);
 	virtual ~Order();
 
-	int GetID();
+	int GetID() const;
 	ORD_TYPE GetType() const;
 
 	void SetDistance(int d);
